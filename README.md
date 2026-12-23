@@ -1,7 +1,8 @@
 # exa-rust
 
-Typed async Rust client for the essentials of the [Exa](https://exa.ai) API: web
+Unofficial typed async Rust client for the essentials of the [Exa](https://exa.ai) API: web
 search and page contents. Built on `reqwest` and `tokio`; the library is named `exa`.
+Not affiliated with or endorsed by Exa.
 
 ```rust
 use exa::{Contents, Exa, Highlights, Search, Text};
