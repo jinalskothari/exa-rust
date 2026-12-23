@@ -1,0 +1,36 @@
+# exa-rust
+
+Typed async Rust client for the essentials of the [Exa](https://exa.ai) API: web
+search and page contents. Built on `reqwest` and `tokio`; the library is named `exa`.
+
+```rust
+use exa::{Contents, Exa, Highlights, Search, Text};
+
+let exa = Exa::from_env()?; // EXA_API_KEY
+
+let found = exa
+    .search(&Search::auto("rust async runtimes").num_results(5).highlights(Highlights::new()))
+    .await?;
+
+let fetched = exa
+    .contents(&Contents::new(["https://tokio.rs"]).text(Text::new()))
+    .await?;
+// Unreachable URLs do not fail the call: check fetched.failures.
+```
+
+Modes are `Search::auto`, `lite`, `deep_lite` and `deep`. Options a mode rejects do not compile.
+
+`Search::auto(..).output::<T>()` returns a typed `T` with sources. `T` derives
+`Deserialize` and `JsonSchema` (re-exported as `exa::schemars`).
+
+Retries are off by default: `Exa::builder(key).max_retries(3).build()`.
+
+## Tests
+
+```sh
+cargo test                                             # offline
+set -a; . ./.env; set +a
+cargo test --test live -- --ignored                    # real API, costs a few cents
+```
+
+Not covered: streaming, Answer, Agent, Monitors, Batches, Websets, and Exa's deprecated options.

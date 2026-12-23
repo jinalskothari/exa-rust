@@ -1,0 +1,27 @@
+[package]
+name = "exa-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Typed async client for the Exa search and contents API"
+publish = false
+
+[lib]
+name = "exa"
+
+[dependencies]
+jiff = { version = "1.1", features = ["serde"] }
+reqwest = { version = "0.13.5", features = ["json", "gzip"] }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
