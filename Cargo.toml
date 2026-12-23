@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Typed async client for the Exa search and contents API"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
 publish = false
 
 [lib]

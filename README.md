@@ -37,3 +37,12 @@ cargo test --test live -- --ignored                    # real API, costs a few c
 ```
 
 Not covered: streaming, Answer, Agent, Monitors, Batches, Websets, and Exa's deprecated options.
+
+## License
+
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the
+[MIT license](LICENSE-MIT), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for
+inclusion in this crate by you, as defined in the Apache-2.0 license, shall be dual
+licensed as above, without any additional terms or conditions.
