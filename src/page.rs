@@ -1,6 +1,7 @@
 use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, de::DeserializeOwned};
-use serde_json::Value;
+
+use crate::{Company, Entity, Person};
 
 /// A web page returned by search or contents.
 ///
@@ -41,10 +42,10 @@ pub struct Page {
     /// Links and images found on the page.
     #[serde(default, deserialize_with = "null_as_default")]
     pub extras: Extras,
-    /// Structured data about the company, person or publication the page
-    /// describes, as raw JSON.
+    /// Structured data about what the page describes. See [`Page::person`]
+    /// and [`Page::company`].
     #[serde(default, deserialize_with = "null_as_default")]
-    pub entities: Vec<Value>,
+    pub entities: Vec<Entity>,
 }
 
 impl Page {
@@ -53,6 +54,22 @@ impl Page {
     /// `None` if the page has no summary.
     pub fn summary_as<T: DeserializeOwned>(&self) -> Option<serde_json::Result<T>> {
         self.summary.as_deref().map(serde_json::from_str)
+    }
+
+    /// The person this page is about, if Exa has a profile.
+    pub fn person(&self) -> Option<&Person> {
+        self.entities.iter().find_map(|e| match e {
+            Entity::Person(person) => Some(person),
+            _ => None,
+        })
+    }
+
+    /// The company this page is about, if Exa has a profile.
+    pub fn company(&self) -> Option<&Company> {
+        self.entities.iter().find_map(|e| match e {
+            Entity::Company(company) => Some(company),
+            _ => None,
+        })
     }
 }
 

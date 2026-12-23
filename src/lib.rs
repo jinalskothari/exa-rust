@@ -42,6 +42,22 @@
 //! # }
 //! ```
 //!
+//! # People and companies
+//!
+//! ```no_run
+//! use exa::{Category, Exa, Search};
+//!
+//! # async fn run(exa: Exa) -> Result<(), exa::Error> {
+//! let search = Search::auto("Rust compiler engineers in Europe").category(Category::People);
+//! for page in exa.search(&search).await?.results {
+//!     if let Some(person) = page.person() {
+//!         println!("{:?}, {:?}", person.name, person.location);
+//!     }
+//! }
+//! # Ok(())
+//! # }
+//! ```
+//!
 //! # Search modes
 //!
 //! The mode is part of the request's type, so an option the mode rejects does
@@ -53,6 +69,7 @@
 
 mod client;
 mod contents;
+mod entity;
 mod error;
 mod options;
 mod page;
@@ -61,12 +78,16 @@ mod search;
 
 pub use client::{Exa, ExaBuilder};
 pub use contents::{Contents, ContentsResponse, FetchFailure};
+pub use entity::{
+    Company, DateRange, Education, Entity, Financials, FundingRound, Headquarters, OrganizationRef,
+    Person, Role, Visits, WebTraffic, Workforce,
+};
 pub use error::{ApiError, DecodeError, Error, Result};
 pub use options::{Freshness, Highlights, LinkStyle, Section, Summary, Text, Verbosity};
 pub use page::{Extras, Page};
 pub use search::{
-    Auto, Citation, Confidence, Deep, DeepLite, DeepMode, FullMode, Grounding, Lite, Message, Mode,
-    Output, Search, SearchResponse, Synthesized,
+    Auto, Category, Citation, Confidence, Deep, DeepLite, DeepMode, FullMode, Grounding, Lite,
+    Message, Mode, Output, Search, SearchResponse, Synthesized,
 };
 
 pub use jiff;

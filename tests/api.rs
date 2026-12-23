@@ -3,7 +3,10 @@
 use std::time::Duration;
 
 use exa::schemars::{self, JsonSchema};
-use exa::{Confidence, Contents, Error, Exa, Freshness, Highlights, Search, Summary, Text};
+use exa::{
+    Category, Confidence, Contents, Entity, Error, Exa, Freshness, Highlights, Search, Summary,
+    Text,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wiremock::matchers::{body_json, header, method, path};
@@ -277,4 +280,64 @@ fn keys_are_checked_and_never_printed() {
     assert!(matches!(Exa::new("a\nb"), Err(Error::InvalidApiKey)));
     assert!(!format!("{:?}", Exa::new("secret-key").unwrap()).contains("secret"));
     assert!(!format!("{:?}", Exa::builder("secret-key")).contains("secret"));
+}
+
+#[tokio::test]
+async fn people_and_companies_are_typed() {
+    let (server, exa) = serve(
+        "/search",
+        ok(json!({ "results": [
+            { "url": "https://a.com", "entities": [{
+                "id": "p1", "type": "person", "version": 1, "properties": {
+                    "name": "Ada", "educationHistory": null, "workHistory": [
+                        { "title": "Now", "dates": { "from": "2024-01-01", "to": null },
+                          "company": { "id": "c1", "name": "Acme" } },
+                        { "title": "Then", "dates": { "from": "2020-01-01", "to": "2023-01-01" } },
+                        { "title": "Undated", "dates": null }
+                    ] } }] },
+            { "url": "https://b.com", "entities": [{
+                "id": "c1", "type": "company", "version": 1, "properties": {
+                    "name": "Acme", "foundedYear": 2020, "workforce": { "total": 9 },
+                    "headquarters": null,
+                    "financials": { "fundingLatestRound": { "name": "SEED", "amount": 1e7 } } } }] },
+            { "url": "https://c.com", "entities": [
+                { "id": "x", "type": "publication", "properties": {} },
+                { "id": "y", "type": "company", "properties": { "name": 5 } }] }
+        ] })),
+    )
+    .await;
+    let search = Search::lite("q").category(Category::People);
+    let results = exa.search(&search).await.unwrap().results;
+    assert_eq!(sent(&server).await["category"], "people");
+
+    let person = results[0].person().unwrap();
+    assert_eq!(
+        (person.id.as_str(), person.name.as_deref()),
+        ("p1", Some("Ada"))
+    );
+    let current: Vec<_> = person.current_roles().map(|r| r.title.as_deref()).collect();
+    assert_eq!(current, [Some("Now")]);
+    assert!(results[0].company().is_none());
+
+    let company = results[1].company().unwrap();
+    assert_eq!(
+        company.id,
+        person.work_history[0]
+            .company
+            .as_ref()
+            .unwrap()
+            .id
+            .clone()
+            .unwrap()
+    );
+    assert_eq!(company.workforce.total, Some(9.0));
+    assert_eq!(company.headquarters.city, None);
+    let round = company.financials.funding_latest_round.as_ref().unwrap();
+    assert_eq!(round.name.as_deref(), Some("SEED"));
+
+    // Kinds and shapes we do not know are kept raw, not errors.
+    assert!(matches!(
+        results[2].entities[..],
+        [Entity::Other(_), Entity::Other(_)]
+    ));
 }

@@ -70,6 +70,8 @@ pub(crate) struct Body {
     query: String,
     r#type: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<Category>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     num_results: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     objective: Option<String>,
@@ -128,6 +130,7 @@ impl<M> Search<M> {
             body: Body {
                 query,
                 r#type: mode,
+                category: None,
                 num_results: None,
                 objective: None,
                 include_domains: Vec::new(),
@@ -150,6 +153,15 @@ impl<M, O> Search<M, O> {
     /// Number of results, 1 to 100. Exa's default is 10; more than 10 costs extra.
     pub fn num_results(mut self, n: u32) -> Self {
         self.body.num_results = Some(n);
+        self
+    }
+
+    /// Searches Exa's index of people or companies instead of the whole web.
+    ///
+    /// Results usually carry a profile: see [`Page::person`] and
+    /// [`Page::company`]. Deep modes often leave it out.
+    pub fn category(mut self, category: Category) -> Self {
+        self.body.category = Some(category);
         self
     }
 
@@ -276,6 +288,21 @@ impl<M, O> fmt::Debug for Search<M, O> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("Search").field(&self.body).finish()
     }
+}
+
+/// A dedicated index to search.
+///
+/// Exa answers 400 if either is combined with
+/// [`published_after`](Search::published_after) or
+/// [`published_before`](Search::published_before).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum Category {
+    /// Professional profiles. Also rejects [`exclude_domains`](Search::exclude_domains).
+    People,
+    /// Companies and other organizations.
+    Company,
 }
 
 /// Search results.

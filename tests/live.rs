@@ -3,8 +3,8 @@
 
 use exa::schemars::{self, JsonSchema};
 use exa::{
-    Contents, Error, Exa, Freshness, Highlights, LinkStyle, Search, Section, Summary, Text,
-    Verbosity,
+    Category, Contents, Entity, Error, Exa, Freshness, Highlights, LinkStyle, Search, Section,
+    Summary, Text, Verbosity,
 };
 use serde::Deserialize;
 
@@ -181,4 +181,60 @@ async fn bad_key_is_an_api_error() {
     };
     assert_eq!(e.status, 401);
     assert_eq!(e.tag.as_deref(), Some("INVALID_API_KEY"));
+}
+
+#[tokio::test]
+#[ignore = "calls the paid API"]
+async fn people_and_companies_have_typed_profiles() {
+    let exa = exa();
+    let people = Search::auto("Rust compiler engineers")
+        .category(Category::People)
+        .num_results(10);
+    let companies = Search::lite("Rust developer tools startups")
+        .category(Category::Company)
+        .num_results(10);
+    let people = exa.search(&people).await.unwrap().results;
+    let companies = exa.search(&companies).await.unwrap().results;
+    for page in people.iter().chain(&companies) {
+        for entity in &page.entities {
+            // A raw entity here means our types no longer match Exa's.
+            assert!(!matches!(entity, Entity::Other(_)), "{entity:?}");
+        }
+    }
+    let people: Vec<_> = people.iter().filter_map(|p| p.person()).collect();
+    let companies: Vec<_> = companies.iter().filter_map(|p| p.company()).collect();
+    println!("{} people, {} companies", people.len(), companies.len());
+    assert!(
+        people
+            .iter()
+            .any(|p| p.name.is_some() && p.current_roles().next().is_some())
+    );
+    assert!(
+        companies
+            .iter()
+            .any(|c| c.name.is_some() && c.workforce.total.is_some())
+    );
+}
+
+#[tokio::test]
+#[ignore = "calls the real API"]
+async fn categories_reject_the_documented_filters() {
+    let exa = exa();
+    let date = "2024-01-01T00:00:00Z".parse().unwrap();
+    for search in [
+        Search::auto("Rust")
+            .category(Category::People)
+            .published_after(date),
+        Search::auto("Rust")
+            .category(Category::Company)
+            .published_before(date),
+        Search::auto("Rust")
+            .category(Category::People)
+            .exclude_domains(["a.com"]),
+    ] {
+        let Error::Api(e) = exa.search(&search).await.unwrap_err() else {
+            panic!()
+        };
+        assert_eq!(e.status, 400);
+    }
 }

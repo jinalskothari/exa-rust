@@ -23,6 +23,9 @@ Modes are `Search::auto`, `lite`, `deep_lite` and `deep`. Options a mode rejects
 `Search::auto(..).output::<T>()` returns a typed `T` with sources. `T` derives
 `Deserialize` and `JsonSchema` (re-exported as `exa::schemars`).
 
+`.category(Category::People)` or `Category::Company` searches people or organizations;
+read the profiles with `page.person()` and `page.company()`.
+
 Retries are off by default: `Exa::builder(key).max_retries(3).build()`.
 
 ## Tests
